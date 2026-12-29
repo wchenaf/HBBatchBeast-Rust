@@ -20,6 +20,8 @@ rewritten in Rust + Tauri v2 from the original
 
 ## English
 
+> **Deploying or configuring with an AI assistant?** [AI_GUIDE.md](AI_GUIDE.md) documents every configuration field, preset option, per-file rule and common customer-request recipes.
+
 ### Inherited from / default purpose
 
 - **Inherited from:** [HaveAGitGat/HBBatchBeast](https://github.com/HaveAGitGat/HBBatchBeast)
@@ -51,8 +53,10 @@ rewritten in Rust + Tauri v2 from the original
 2. Run **`hbbatchbeast.exe`**. On first launch:
    - the UI language follows your Windows display language (English or Chinese);
    - a **Quick start** wizard opens: choose a source folder (your videos) and an output
-     folder, check the default AV1 quality, and choose whether originals are kept (default)
-     or replaced when the result is smaller.
+     folder, review the detected hardware (CPU threads, RAM, output drive free space, AV1
+     encoder) and the recommended settings (parallel workers, NVDEC hardware decoding),
+     check the default AV1 quality, and choose whether originals are kept (default) or
+     replaced when the result is smaller.
 3. Click **Start scanning & converting**. The results page shows progress, per-file and
    overall ETA, and an **Open folder** button for the output location.
 
@@ -100,6 +104,8 @@ described in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
 ## 中文
 
+> **用 AI 部署或调整配置？** 见 [AI_GUIDE.md](AI_GUIDE.md)：逐项说明全部配置字段、预设参数、逐文件规则与常见客户需求改法。
+
 ### 从哪继承 / 默认用途
 
 - **从哪继承：** 继承自 [HaveAGitGat/HBBatchBeast](https://github.com/HaveAGitGat/HBBatchBeast)
@@ -128,8 +134,9 @@ FFmpeg 批量转换桌面工具。**非官方版本，与原版作者无关。**
 1. 下载 release 压缩包，解压到任意文件夹（如 `D:\HBBatchBeast`）。
 2. 双击 **`hbbatchbeast.exe`**。首次启动：
    - 界面语言跟随 Windows 显示语言（中文 / English）；
-   - 自动弹出**快速开始**向导：选源文件夹和输出文件夹，查看默认 AV1 画质，选择保留原文件
-     （默认）或转换结果更小时替换原文件。
+   - 自动弹出**快速开始**向导：选源文件夹和输出文件夹，查看检测到的本机配置（CPU 线程、
+     内存、输出盘剩余空间、AV1 编码器）和推荐设置（并行任务数、NVDEC 硬件解码），查看默认
+     AV1 画质，选择保留原文件（默认）或转换结果更小时替换原文件。
 3. 点**开始扫描并转换**。结果页显示进度、单任务与整体剩余时间，顶部有**打开文件夹**按钮
    直达输出位置。
 

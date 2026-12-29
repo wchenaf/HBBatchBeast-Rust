@@ -9,6 +9,7 @@ mod hash;
 mod hbupdate;
 mod history;
 mod logging;
+mod machine;
 mod manifests;
 mod paths;
 mod presets;
@@ -267,7 +268,30 @@ async fn backfill_conversion_history(state: State<'_, Arc<EngineState>>) -> Resu
 #[tauri::command]
 fn resolve_default_preset(state: State<'_, Arc<EngineState>>) -> presets::DefaultPreset {
     let st = state.inner();
-    presets::resolve_default_preset(&st.paths, st.bins(), &st.logger)
+    let res = presets::resolve_default_preset(&st.paths, st.bins(), &st.logger);
+    if res.encoder != "unprobed" {
+        st.set_encoder_hint(&res.encoder);
+    }
+    res
+}
+
+#[tauri::command]
+fn recommend_settings(state: State<'_, Arc<EngineState>>, output_dir: Option<String>) -> machine::Recommendation {
+    let st = state.inner();
+    let mut hint = st.encoder_hint();
+    if hint.is_empty() {
+        let bins = st.bins();
+        if bins.is_ok() {
+            let res = presets::resolve_default_preset(&st.paths, bins, &st.logger);
+            if res.encoder != "unprobed" {
+                st.set_encoder_hint(&res.encoder);
+            }
+            hint = res.encoder;
+        } else {
+            hint = "unprobed".to_string();
+        }
+    }
+    machine::build_recommendation(&hint, output_dir.as_deref())
 }
 
 #[derive(Serialize)]
@@ -644,6 +668,7 @@ fn main() {
             clear_replaced_cache,
             backfill_conversion_history,
             resolve_default_preset,
+            recommend_settings,
             tools_status,
             refresh_binaries,
             download_missing_tools,

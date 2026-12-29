@@ -609,8 +609,12 @@ tbody tr.row-cancelled td:first-child { box-shadow: inset 2px 0 0 var(--amber); 
 .wizard-option-text { display: flex; flex-direction: column; gap: 3px; }
 .wizard-option-title { font-size: 13px; font-weight: 600; color: var(--text); }
 .wizard-option-desc { font-size: 12px; color: var(--text-dim); line-height: 1.45; }
-.meta-chip.output-location { display: inline-flex; align-items: center; gap: 8px; }
 
 .help-faq { margin: 6px 0 14px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .help-faq li { color: var(--text-dim); font-size: 12.5px; line-height: 1.55; }
 .help-faq li strong { color: var(--text); font-weight: 600; }
+.wizard-section-title { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: var(--text); }
+.wizard-rec { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(129, 140, 248, 0.25); background: rgba(129, 140, 248, 0.08); }
+.wizard-rec-title { font-size: 12.5px; font-weight: 700; color: var(--text); }
+.wizard-rec-line { font-size: 12.5px; color: var(--text-dim); }
+.wizard-rec .inline-check { margin-top: 2px; color: var(--text); font-size: 12.5px; }

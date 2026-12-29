@@ -1,6 +1,6 @@
 [package]
 name = "hbbatchbeast"
-version = "0.2.0"
+version = "0.2.2"
 edition = "2021"
 description = "HBBatchBeast — Rust + Tauri v2 rewrite"
 license = "GPL-3.0"
@@ -18,7 +18,7 @@ dirs = "5"
 rfd = "0.15"
 opener = "0.7"
 regex = "1"
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_Globalization"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_Globalization", "Win32_System_SystemInformation", "Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
 tempfile = "3"

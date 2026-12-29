@@ -24,7 +24,7 @@ if (-not (Test-Path $exe)) { throw "Missing build output: $exe" }
 $bins = @('HandBrakeCLI.exe', 'ffmpeg.exe', 'ffprobe.exe') | ForEach-Object { Join-Path $root "rust\bin\$_" }
 foreach ($b in $bins) { if (-not (Test-Path $b)) { throw "Missing helper binary: $b" } }
 
-foreach ($f in @('LICENSE', 'THIRD-PARTY-LICENSES.md', 'README.md')) {
+foreach ($f in @('LICENSE', 'THIRD-PARTY-LICENSES.md', 'README.md', 'AI_GUIDE.md')) {
     if (-not (Test-Path (Join-Path $root $f))) { throw "Missing file: $f" }
 }
 if (-not (Test-Path (Join-Path $root 'licenses'))) { throw 'Missing licenses directory' }
@@ -40,6 +40,7 @@ foreach ($b in $bins) { Copy-Item $b $stage }
 Copy-Item (Join-Path $root 'LICENSE') $stage
 Copy-Item (Join-Path $root 'THIRD-PARTY-LICENSES.md') $stage
 Copy-Item (Join-Path $root 'README.md') $stage
+Copy-Item (Join-Path $root 'AI_GUIDE.md') $stage
 Copy-Item (Join-Path $root 'licenses') (Join-Path $stage 'licenses') -Recurse
 
 $zip = Join-Path $dist "$name.zip"

@@ -226,6 +226,8 @@ pub struct EngineState {
     pub logger: Logger,
     pub paths: Paths,
     pub bins: Mutex<Result<Binaries, String>>,
+    /// Last detected default-preset encoder ("nvenc" | "cpu" | "" unknown).
+    pub encoder_hint: Mutex<String>,
     pub manifests: Arc<ManifestStore>,
     pub pause_notify: tokio::sync::Notify,
 }
@@ -234,6 +236,7 @@ impl EngineState {
     pub fn new(paths: Paths, logger: Logger, bins: Result<Binaries, String>, manifests: Arc<ManifestStore>, app: Option<tauri::AppHandle>) -> EngineState {
         EngineState {
             bins: Mutex::new(bins),
+            encoder_hint: Mutex::new(String::new()),
             phase: Mutex::new(Phase::Idle),
             mode: Mutex::new(None),
             queue: Mutex::new(Vec::new()),
@@ -273,6 +276,14 @@ impl EngineState {
     /// Replace the helper binaries resolution (after an in-app download / refresh).
     pub fn set_bins(&self, bins: Result<Binaries, String>) {
         *self.bins.lock().unwrap() = bins;
+    }
+
+    pub fn encoder_hint(&self) -> String {
+        self.encoder_hint.lock().unwrap().clone()
+    }
+
+    pub fn set_encoder_hint(&self, hint: &str) {
+        *self.encoder_hint.lock().unwrap() = hint.to_string();
     }
 
     pub fn phase(&self) -> Phase {

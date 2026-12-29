@@ -96,8 +96,6 @@ const state = {
   hbUpdate: { current: '', latest: '', info: null, busy: false, statusKey: 'hbUpdateStatusIdle', statusParams: null, statusKind: '' },
   encoderHint: null,
   defaultPresetCommand: '',
-  outputLocation: '',
-  outputFolder: '',
 };
 
 /* ---------- i18n ---------- */
@@ -718,6 +716,18 @@ async function openQuickStartWizard() {
       step = 2;
     } else if (step === 2) {
       if (state.boot && state.boot.firstRun) await probeDefaultPreset();
+      const destLines = String(draft.dest || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const destKey = destLines[0] || '';
+      if (!draft.rec || draft.recKey !== destKey) {
+        draft.rec = null;
+        draft.recKey = destKey;
+        try {
+          draft.rec = await inv('recommend_settings', { outputDir: destKey });
+        } catch (e) {
+          draft.rec = null;
+        }
+        if (draft.applyRec === undefined) draft.applyRec = true;
+      }
       const body = el('div', { class: 'wizard-body' });
       body.appendChild(el('p', { class: 'wizard-quality-title', text: t('wizardQualityTitle') }));
       body.appendChild(el('p', { class: 'wizard-lead', text: t('wizardQualityDesc') }));
@@ -730,6 +740,50 @@ async function openQuickStartWizard() {
               ? 'wizardEncoderUnprobed'
               : 'wizardEncoderPending';
       body.appendChild(el('p', { class: 'wizard-encoder', text: t('wizardEncoderLabel') + ' ' + t(encKey) }));
+      if (draft.rec) {
+        const m = draft.rec.machine || {};
+        const encShort =
+          m.encoder === 'nvenc'
+            ? t('wizardEncoderShortNvenc')
+            : m.encoder === 'cpu'
+              ? t('wizardEncoderShortCpu')
+              : t('wizardEncoderShortUnprobed');
+        body.appendChild(el('p', { class: 'wizard-section-title', text: t('wizardMachineTitle') }));
+        body.appendChild(
+          el('p', {
+            class: 'wizard-encoder',
+            text: t('wizardMachineLine', {
+              threads: m.cpuThreads || '?',
+              ram: m.ramTotalMb ? Math.round(m.ramTotalMb / 1024) : '—',
+              encoder: encShort,
+              free: m.diskFreeGb != null ? m.diskFreeGb.toFixed(1) : '—',
+            }),
+          })
+        );
+        if (m.diskFreeGb != null && m.diskFreeGb < 20) {
+          body.appendChild(el('p', { class: 'wizard-error', text: t('wizardLowDiskWarning', { free: m.diskFreeGb.toFixed(1) }) }));
+        }
+        const recBox = el('div', { class: 'wizard-rec' });
+        recBox.appendChild(el('div', { class: 'wizard-rec-title', text: t('wizardRecommendTitle') }));
+        recBox.appendChild(el('div', { class: 'wizard-rec-line', text: t('wizardRecommendWorkers', { workers: draft.rec.workers }) }));
+        recBox.appendChild(
+          el('div', {
+            class: 'wizard-rec-line',
+            text: t('wizardRecommendHw', { state: draft.rec.autoHwDecoding ? t('wizardRecommendOn') : t('wizardRecommendOff') }),
+          })
+        );
+        const applyLab = el('label', { class: 'inline-check' });
+        const applyChk = el('input', { type: 'checkbox' });
+        applyChk.checked = draft.applyRec !== false;
+        applyChk.addEventListener('change', () => {
+          draft.applyRec = applyChk.checked;
+        });
+        applyLab.appendChild(applyChk);
+        applyLab.appendChild(el('span', { text: t('wizardRecommendApply') }));
+        recBox.appendChild(applyLab);
+        body.appendChild(recBox);
+        body.appendChild(el('p', { class: 'wizard-hint muted', text: t('wizardRecommendHint') }));
+      }
       body.appendChild(el('p', { class: 'wizard-hint muted', text: t('wizardQualityHint') }));
       const res = await showModal(t('wizardTitle') + ' · 2/3', body, [
         { label: t('wizardPrev'), value: 'prev', cls: 'btn ghost' },
@@ -789,6 +843,10 @@ function applyQuickStartDraft(draft) {
   if (draft.replace) {
     setChk('fileNameSuffixToggle', true);
     if (!val('fileNameSuffix').trim()) setVal('fileNameSuffix', '_av1');
+  }
+  if (draft.rec && draft.applyRec !== false) {
+    if (draft.rec.workers) setVal('workerInstanceNumber', String(draft.rec.workers));
+    setChk('autoHwDecodingToggle', !!draft.rec.autoHwDecoding);
   }
   updateVisibility();
   scheduleRuntimeSync();
@@ -1106,8 +1164,6 @@ function resetRunUi(mode) {
   state.startTime = Date.now();
   state.endTime = null;
   state.phase = 'scanning';
-  state.outputLocation = '';
-  state.outputFolder = '';
   state.summaryOpen = null;
   state.queueViewHidden = false;
 
@@ -1955,21 +2011,6 @@ function updateMeta() {
   if (state.endTime) {
     host.appendChild(el('span', { class: 'meta-chip', text: t('metaFinished', { time: timeStringFor(new Date(state.endTime)) }) }));
   }
-  if (state.outputLocation && state.mode !== 'healthCheck') {
-    const chip = el('span', { class: 'meta-chip output-location' });
-    chip.appendChild(el('span', { text: t('metaOutputLocation', { path: state.outputLocation }) }));
-    chip.appendChild(
-      el('button', {
-        class: 'link-btn',
-        type: 'button',
-        text: t('metaOpenOutput'),
-        onclick: () => {
-          if (state.outputFolder) inv('view_folder', { folder: state.outputFolder });
-        },
-      })
-    );
-    host.appendChild(chip);
-  }
 }
 
 function handleRunState(ev) {
@@ -2153,16 +2194,6 @@ function onEvent(e) {
         state.queue = ev.queue || [];
         state.legacyTotalFound = ev.legacyTotalFound || 0;
         state.unConvertedFiles = ev.unConvertedFiles || 0;
-        state.outputLocation = '';
-        state.outputFolder = '';
-        if (state.mode !== 'healthCheck') {
-          const locRaw = replaceSourceEnabled() ? val('sourcePath') : val('destinationPath');
-          const locLines = String(locRaw || '').split('\n').map((s) => s.trim()).filter(Boolean);
-          if (locLines.length) {
-            state.outputFolder = locLines[0];
-            state.outputLocation = locLines[0] + (locLines.length > 1 ? ' (+' + (locLines.length - 1) + ')' : '');
-          }
-        }
         $('summaryCard').hidden = false;
         renderSummary(ev);
         renderQueueTable();

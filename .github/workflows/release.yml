@@ -82,7 +82,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item 'rust/target/release/hbbatchbeast.exe' $stage
           Copy-Item 'rust/bin/HandBrakeCLI.exe','rust/bin/ffmpeg.exe','rust/bin/ffprobe.exe' $stage
-          Copy-Item 'LICENSE','THIRD-PARTY-LICENSES.md','README.md' $stage
+          Copy-Item 'LICENSE','THIRD-PARTY-LICENSES.md','README.md','AI_GUIDE.md' $stage
           Copy-Item 'licenses' (Join-Path $stage 'licenses') -Recurse
           $zip = Join-Path 'dist' "$name.zip"
           if (Test-Path $zip) { Remove-Item $zip -Force }
