@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HBBatchBeast</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="titlebar" id="windowTitlebar">
+  <div class="titlebar-brand">
+    <span class="titlebar-mark" aria-hidden="true">
+      <img src="assets/Images/logo.svg" width="18" height="18" alt="">
+    </span>
+    <span class="titlebar-title">HBBatchBeast</span>
+  </div>
+  <div class="titlebar-controls">
+    <button class="title-btn" id="winMinimize" title="Minimize" data-i18n-title="winMinimize" aria-label="Minimize" data-i18n-aria-label="winMinimize">
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+    </button>
+    <button class="title-btn" id="winMaximize" title="Maximize" data-i18n-title="winMaximize" aria-label="Maximize" data-i18n-aria-label="winMaximize">
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+    </button>
+    <button class="title-btn close" id="winClose" title="Close" data-i18n-title="winClose" aria-label="Close" data-i18n-aria-label="winClose">
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>
+    </button>
+  </div>
+</header>
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <img src="assets/Images/logo.svg" width="36" height="36" alt="">
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">HBBatchBeast</div>
+        <div class="brand-version" id="appVersion">loading…</div>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Main sections" data-i18n-aria-label="navAria">
+      <button class="nav-item active" data-page="batch">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 4v16"/></svg>
+        <span data-i18n="navBatch">Batch conversion</span>
+      </button>
+      <button class="nav-item" data-page="health">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>
+        <span data-i18n="navHealth">Video health check</span>
+      </button>
+      <button class="nav-item" data-page="results">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><rect x="7" y="11" width="3" height="5" rx="1"/><rect x="12" y="7" width="3" height="9" rx="1"/><rect x="17" y="13" width="3" height="3" rx="1"/></svg>
+        <span data-i18n="navResults">Run &amp; results</span>
+        <span class="nav-badge" id="navRunBadge" hidden></span>
+      </button>
+      <button class="nav-item" data-page="tools">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5 5L4 17l3 3 5.7-5.7a4 4 0 0 0 5-5l-2.6 2.6-2.4-2.4z"/></svg>
+        <span data-i18n="navTools">Logs &amp; tools</span>
+      </button>
+      <button class="nav-item" data-page="help">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 4.4 1.9c-.8.6-1.6 1.2-1.6 2.4"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg>
+        <span data-i18n="navHelp">Help</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="status-pill" id="sidebarStatus">
+        <span class="status-dot"></span>
+        <span id="sidebarStatusText" data-i18n="statusIdle">Idle</span>
+      </div>
+      <button class="sidebar-link" id="consoleToggle" data-i18n="consoleToggleShow">Show log console</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-text">
+        <h1 id="pageTitle" data-i18n="pageBatchTitle">Batch conversion</h1>
+        <p id="pageSubtitle" data-i18n="pageBatchSubtitle">Configure sources, encoding and filters, then scan and convert.</p>
+      </div>
+      <div class="topbar-actions">
+        <select id="langSelect" class="lang-select" aria-label="Language" data-i18n-aria-label="commonLanguage">
+          <option value="zh-CN">中文</option>
+          <option value="en">English</option>
+        </select>
+        <button class="btn ghost" id="btnSaveConfig" data-i18n="topbarSave">Save configuration</button>
+      </div>
+    </header>
+
+    <div class="page-scroll">
+
+      <!-- ============ BATCH ============ -->
+      <section class="page" id="page-batch">
+        <div class="hero">
+          <div class="hero-text">
+            <h2 data-i18n="batchHeroTitle">Ready to process your library</h2>
+            <p data-i18n="batchHeroDesc">Scans the source folders and builds a queue of files that still need converting. Already converted, excluded and failed files are counted separately so the queue only contains real work.</p>
+          </div>
+          <div class="hero-actions">
+            <button class="btn ghost" id="btnQuickStart" data-i18n="btnQuickStart">Quick start guide</button>
+            <span class="step-badge" data-i18n="cardStep3">3 · Start</span>
+            <button class="btn secondary" id="btnScanOnly" data-i18n="batchScanOnly">Scan only</button>
+            <button class="btn primary" id="btnScanConvert" data-i18n="batchScanConvert">Scan &amp; convert</button>
+          </div>
+        </div>
+
+        <details class="card" open>
+          <summary>
+            <div><span class="step-badge" data-i18n="cardStep1">Step 1</span><span class="summary-title" data-i18n="cardFoldersTitle">Folders &amp; output</span><span class="summary-hint" data-i18n="cardFoldersHint">Where files come from and where results go</span></div>
+          </summary>
+          <div class="card-body">
+            <div class="grid-2">
+              <div class="field">
+                <label for="sourcePath"><span data-i18n="batchSourceLabel">Source folders</span> <span class="hint" data-i18n="batchSourceHint">one path per line</span></label>
+                <div class="input-with-btn">
+                  <textarea id="sourcePath" rows="3" spellcheck="false" class="mono" placeholder="D:\Videos"></textarea>
+                  <button class="icon-btn" data-pick="sourcePath" title="Choose folder" data-i18n-title="commonChooseFolder">…</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="destinationPath"><span id="destFolderLabel" data-i18n="batchDestLabel">Destination folders</span> <span class="hint" id="destFolderHint" data-i18n="batchDestHint">one path per line, matched to sources</span></label>
+                <div class="input-with-btn">
+                  <textarea id="destinationPath" rows="3" spellcheck="false" class="mono"></textarea>
+                  <button class="icon-btn" data-pick="destinationPath" title="Choose folder" data-i18n-title="commonChooseFolder">…</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="switch-row">
+              <label class="switch"><input type="checkbox" id="replaceOriginalFileIfConvertedIsSmallerToggle"><span class="switch-track"></span></label>
+              <div>
+                <div class="switch-label" data-i18n="batchReplaceSmallerLabel">Replace original file if the result is smaller</div>
+                <div class="switch-desc" data-i18n="batchReplaceSmallerDesc">Deletes the source file and moves the converted file back into the source folder (same name with the new suffix). Replaced files are remembered in a cache.</div>
+              </div>
+            </div>
+            <div class="switch-row">
+              <label class="switch"><input type="checkbox" id="replaceOriginalFileAlwaysToggle"><span class="switch-track"></span></label>
+              <div>
+                <div class="switch-label" data-i18n="batchReplaceAlwaysLabel">Replace original file always</div>
+                <div class="switch-desc" data-i18n="batchReplaceAlwaysDesc">Replaces the source file even when the result is larger.</div>
+              </div>
+            </div>
+            <div class="note-box hidden" id="replaceFlowNote" data-i18n-html="batchReplaceFlowHtml"></div>
+
+            <div class="switch-row">
+              <label class="switch"><input type="checkbox" id="tempToggle"><span class="switch-track"></span></label>
+              <div>
+                <div class="switch-label" data-i18n="batchTempLabel">Use temporary conversion folders</div>
+                <div class="switch-desc" data-i18n="batchTempDesc">The encoder writes into a temporary folder first; once finished, the file is moved to the real destination.</div>
+              </div>
+            </div>
+            <div class="field hidden" id="tempFolderField">
+              <label for="tempDestinationPath"><span data-i18n="batchTempFoldersLabel">Temporary conversion folders</span> <span class="hint" data-i18n="batchTempFoldersHint">one per source folder</span></label>
+              <div class="input-with-btn">
+                <textarea id="tempDestinationPath" rows="2" spellcheck="false" class="mono"></textarea>
+                <button class="icon-btn" data-pick="tempDestinationPath" title="Choose folder" data-i18n-title="commonChooseFolder">…</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="container" data-i18n="batchContainerLabel">Output container</label>
+                <input type="text" id="container" list="containerSuggestions" placeholder=".mkv" spellcheck="false">
+                <datalist id="containerSuggestions">
+                  <option value=".mkv"></option><option value=".mp4"></option><option value=".mov"></option>
+                  <option value=".m4v"></option><option value=".avi"></option><option value=".webm"></option>
+                  <option value=".wmv"></option><option value=".ts"></option>
+                </datalist>
+              </div>
+              <div class="field">
+                <div class="switch-row compact">
+                  <label class="switch"><input type="checkbox" id="fileNameSuffixToggle"><span class="switch-track"></span></label>
+                  <div>
+                    <div class="switch-label" data-i18n="batchSuffixLabel">Add filename suffix</div>
+                    <div class="switch-desc" data-i18n-html="batchSuffixDescHtml">Appended before the extension, e.g. <code>_av1</code></div>
+                  </div>
+                </div>
+                <input type="text" id="fileNameSuffix" placeholder="_av1" spellcheck="false" class="mono">
+              </div>
+            </div>
+
+            <div class="switch-row">
+              <label class="switch"><input type="checkbox" id="autoCreateFoldersToggle"><span class="switch-track"></span></label>
+              <div>
+                <div class="switch-label" data-i18n="batchAutoCreateLabel">Create destination folders automatically</div>
+                <div class="switch-desc" data-i18n="batchAutoCreateDesc">Creates missing root destination folders and mirrors the source subfolder structure.</div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card" open>
+          <summary>
+            <div><span class="step-badge" data-i18n="cardStep2">Step 2</span><span class="summary-title" data-i18n="cardEncodingTitle">Encoding</span><span class="summary-hint" data-i18n="cardEncodingHint">Encoder, preset and per-file auto-tuning</span></div>
+          </summary>
+          <div class="card-body">
+            <div class="grid-2">
+              <div class="field">
+                <label data-i18n="batchEncoderLabel">Encoder</label>
+                <div class="segmented" role="radiogroup" aria-label="Encoder" data-i18n-aria-label="batchEncoderLabel">
+                  <label><input type="radio" name="encoder" id="handbrakeMode" value="handbrake"><span>HandBrakeCLI</span></label>
+                  <label><input type="radio" name="encoder" id="ffmpegMode" value="ffmpeg"><span>FFmpeg</span></label>
+                </div>
+              </div>
+              <div class="field">
+                <label data-i18n="batchPresetSourceLabel">Preset source</label>
+                <div class="segmented" role="radiogroup" aria-label="Preset source" data-i18n-aria-label="batchPresetSourceLabel">
+                  <label><input type="radio" name="presetMode" id="standardPresetRadio" value="standard"><span data-i18n="batchStandardPreset">Standard preset</span></label>
+                  <label><input type="radio" name="presetMode" id="customPresetRadio" value="custom"><span data-i18n="batchCustomPreset">Custom preset string</span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="field" id="standardPresetField">
+              <label for="preset" data-i18n="batchStandardPresetLabel">HandBrake standard preset</label>
+              <select id="preset">
+                <option value="0">Very Fast 1080p30</option>
+                <option value="1">Very Fast 720p30</option>
+                <option value="2">Very Fast 576p25</option>
+                <option value="3">Very Fast 480p30</option>
+                <option value="4">Fast 1080p30</option>
+                <option value="5">Fast 720p30</option>
+                <option value="6">Fast 576p25</option>
+                <option value="7">Fast 480p30</option>
+                <option value="8">HQ 1080p30 Surround</option>
+                <option value="9">HQ 720p30 Surround</option>
+                <option value="10">HQ 576p25 Surround</option>
+                <option value="11">HQ 480p30 Surround</option>
+                <option value="12">Super HQ 1080p30 Surround</option>
+                <option value="13">Super HQ 720p30 Surround</option>
+                <option value="14">Super HQ 576p25 Surround</option>
+                <option value="15">Super HQ 480p30 Surround</option>
+                <option value="16">Gmail Large 3 Minutes 720p30</option>
+                <option value="17">Gmail Medium 5 Minutes 480p30</option>
+                <option value="18">Gmail Small 10 Minutes 288p30</option>
+                <option value="19">Vimeo YouTube HQ 2160p60 4K</option>
+                <option value="20">Vimeo YouTube HQ 1440p60 2.5K</option>
+                <option value="21">Vimeo YouTube HQ 1080p60</option>
+                <option value="22">Vimeo YouTube HQ 720p60</option>
+                <option value="23">Vimeo YouTube 720p30</option>
+                <option value="24">Android 1080p30</option>
+                <option value="25">Android 720p30</option>
+                <option value="26">Android 576p25</option>
+                <option value="27">Android 480p30</option>
+                <option value="28">Apple 2160p60 4K HEVC Surround</option>
+                <option value="29">Apple 1080p60 Surround</option>
+                <option value="30">Apple 1080p30 Surround</option>
+                <option value="31">Apple 720p30 Surround</option>
+                <option value="32">Apple 540p30 Surround</option>
+                <option value="33">Apple 240p30</option>
+                <option value="34">Chromecast 2160p60 4K HEVC Surround</option>
+                <option value="35">Chromecast 1080p60 Surround</option>
+                <option value="36">Chromecast 1080p30 Surround</option>
+                <option value="37">Amazon Fire 2160p60 4K HEVC Surround</option>
+                <option value="38">Amazon Fire 1080p30 Surround</option>
+                <option value="39">Amazon Fire 720p30</option>
+                <option value="40">Playstation 1080p30 Surround</option>
+                <option value="41">Playstation 720p30</option>
+                <option value="42">Playstation 540p30</option>
+                <option value="43">Roku 2160p60 4K HEVC Surround</option>
+                <option value="44">Roku 1080p30 Surround</option>
+                <option value="45">Roku 720p30 Surround</option>
+                <option value="46">Roku 576p25</option>
+                <option value="47">Roku 480p30</option>
+                <option value="48">Windows Mobile 1080p30</option>
+                <option value="49">Windows Mobile 720p30</option>
+                <option value="50">Windows Mobile 540p30</option>
+                <option value="51">Windows Mobile 480p30</option>
+                <option value="52">Xbox 1080p30 Surround</option>
+                <option value="53">Xbox Legacy 1080p30 Surround</option>
+                <option value="54">H.265 MKV 2160p60</option>
+                <option value="55">H.265 MKV 1080p30</option>
+                <option value="56">H.265 MKV 720p30</option>
+                <option value="57">H.265 MKV 576p25</option>
+                <option value="58">H.265 MKV 480p30</option>
+                <option value="59">H.264 MKV 2160p60</option>
+                <option value="60">H.264 MKV 1080p30</option>
+                <option value="61">H.264 MKV 720p30</option>
+                <option value="62">H.264 MKV 576p25</option>
+                <option value="63">H.264 MKV 480p30</option>
+                <option value="64">VP9 MKV 2160p60</option>
+                <option value="65">VP9 MKV 1080p30</option>
+                <option value="66">VP9 MKV 720p30</option>
+                <option value="67">VP9 MKV 576p25</option>
+                <option value="68">VP9 MKV 480p30</option>
+                <option value="69">VP8 MKV 1080p30</option>
+                <option value="70">VP8 MKV 720p30</option>
+                <option value="71">VP8 MKV 576p25</option>
+                <option value="72">VP8 MKV 480p30</option>
+                <option value="73">Production Max</option>
+                <option value="74">Production Standard</option>
+                <option value="75">Production Proxy 1080p</option>
+                <option value="76">Production Proxy 540p</option>
+              </select>
+            </div>
+            <div class="field" id="customPresetField">
+              <label for="customPresets" data-i18n-html="batchCustomPresetLabelHtml">Custom preset command line <span class="hint">one line per source folder — the bundled AV1 preset is already set up; e.g. <code>--preset-import-file "D:\Presets\MyPreset.json" -Z "MyPreset"</code></span></label>
+              <textarea id="customPresets" rows="3" spellcheck="false" class="mono"></textarea>
+            </div>
+
+            <div class="note-box" data-i18n-html="batchAutoNoteHtml">
+              <strong>Per-file auto-tuning.</strong> Before encoding each file, ffprobe inspects its streams and the command is adjusted for that file. Each decision is logged as <code>AutoParams</code> in the MasterLog and reflected in <code>CommandList.txt</code>.
+            </div>
+            <div class="switch-grid">
+              <div class="switch-row">
+                <label class="switch"><input type="checkbox" id="autoHwDecodingToggle"><span class="switch-track"></span></label>
+                <div>
+                  <div class="switch-label" data-i18n="batchAutoHwLabel">Hardware decoding (NVDEC) when supported</div>
+                  <div class="switch-desc" data-i18n-html="batchAutoHwDescHtml">Adds <code>--enable-hw-decoding nvdec</code> for compatible codecs. Automatically skipped for RGB sources (<code>color_space=gbr</code>) and unknown codecs, which are known to fail silently.</div>
+                </div>
+              </div>
+              <div class="switch-row">
+                <label class="switch"><input type="checkbox" id="autoDeinterlaceToggle"><span class="switch-track"></span></label>
+                <div>
+                  <div class="switch-label" data-i18n="batchAutoDeintLabel">Decomb only for interlaced sources</div>
+                  <div class="switch-desc" data-i18n-html="batchAutoDeintDescHtml">Adds <code>--decomb --comb-detect</code> only when ffprobe reports an interlaced field order (tt / bb / tb / bt). Progressive sources keep the preset untouched.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary>
+            <div><span class="adv-badge" data-i18n="cardAdvancedBadge">Advanced · usually no need to change</span><span class="summary-title" data-i18n="cardFiltersTitle">Filters &amp; queue</span><span class="summary-hint" data-i18n="cardFiltersHint">Choose which files are converted, copied or skipped</span></div>
+          </summary>
+          <div class="card-body">
+            <div class="field">
+              <label for="includedFileTypes"><span data-i18n="batchFileTypesLabel">Included file types</span> <span class="hint" data-i18n="batchFileTypesHint">comma separated, case-insensitive</span></label>
+              <textarea id="includedFileTypes" rows="2" spellcheck="false" class="mono"></textarea>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="titleWordFilter"><span data-i18n="batchTitleFilterLabel">Title word filter</span> <span class="hint" data-i18n="batchTitleFilterHint">comma separated; matches filename without extension</span></label>
+                <input type="text" id="titleWordFilter" spellcheck="false" class="mono" placeholder="_av1">
+              </div>
+              <div class="field">
+                <div class="switch-row compact">
+                  <label class="switch"><input type="checkbox" id="copyFilteredFilesToggle"><span class="switch-track"></span></label>
+                  <div>
+                    <div class="switch-label" data-i18n="batchCopyFilteredLabel">Copy filtered files instead of skipping</div>
+                    <div class="switch-desc" data-i18n="batchCopyFilteredDesc">Files matching the title filter are copied to the destination with their original name.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <div class="switch-row compact">
+                  <label class="switch"><input type="checkbox" id="minFileSizeFilterToggle"><span class="switch-track"></span></label>
+                  <div><div class="switch-label" data-i18n="batchMinSizeLabel">Minimum file size</div><div class="switch-desc" data-i18n="batchMinSizeDesc">Skip files smaller than this (MB)</div></div>
+                </div>
+                <input type="text" id="minFileSizeFilter" placeholder="MB" spellcheck="false">
+              </div>
+              <div class="field">
+                <div class="switch-row compact">
+                  <label class="switch"><input type="checkbox" id="maxFileSizeFilterToggle"><span class="switch-track"></span></label>
+                  <div><div class="switch-label" data-i18n="batchMaxSizeLabel">Maximum file size</div><div class="switch-desc" data-i18n="batchMaxSizeDesc">Skip files larger than this (MB)</div></div>
+                </div>
+                <input type="text" id="maxFileSizeFilter" placeholder="MB" spellcheck="false">
+              </div>
+            </div>
+            <div class="switch-grid">
+              <div class="switch-row"><label class="switch"><input type="checkbox" id="copySrtFilesToggle"><span class="switch-track"></span></label><div><div class="switch-label" data-i18n="batchSrtLabel">Copy .srt subtitle files</div><div class="switch-desc" data-i18n="batchSrtDesc">Subtitles found alongside videos are copied to the destination.</div></div></div>
+              <div class="switch-row"><label class="switch"><input type="checkbox" id="removeFilenameApostrophes"><span class="switch-track"></span></label><div><div class="switch-label" data-i18n="batchApostropheLabel">Remove apostrophes from filenames</div><div class="switch-desc" data-i18n-html="batchApostropheDescHtml">Renames source files, replacing <code>'</code> with a space during scan.</div></div></div>
+              <div class="switch-row"><label class="switch"><input type="checkbox" id="reverseFileQueue"><span class="switch-track"></span></label><div><div class="switch-label" data-i18n="batchReverseLabel">Reverse queue order</div><div class="switch-desc" data-i18n="batchReverseDesc">Process files in reverse order after scanning.</div></div></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary>
+            <div><span class="adv-badge" data-i18n="cardAdvancedBadge">Advanced · usually no need to change</span><span class="summary-title" data-i18n="cardPropsTitle">Property filters (ffprobe)</span><span class="summary-hint" data-i18n="cardPropsHint">Include or exclude files by stream properties</span></div>
+          </summary>
+          <div class="card-body">
+            <div class="grid-2">
+              <div class="field">
+                <label for="includedPropertyFilter" data-i18n-html="batchIncludePropsLabelHtml">Include only files with properties <span class="hint">format: <code>codec_name: 'h264'</code> — comma separated</span></label>
+                <textarea id="includedPropertyFilter" rows="2" spellcheck="false" class="mono"></textarea>
+                <label class="inline-check"><input type="checkbox" id="includedPropertyFilterAnyToggle"> <span data-i18n="batchPropsMatchAny">match any of these</span></label>
+                <label class="inline-check"><input type="checkbox" id="includedPropertyFilterAllToggle"> <span data-i18n="batchPropsMatchAll">match all of these</span></label>
+              </div>
+              <div class="field">
+                <label for="excludedPropertyFilter" data-i18n-html="batchExcludePropsLabelHtml">Exclude files with properties <span class="hint">format: <code>codec_name: 'hevc'</code> — comma separated</span></label>
+                <textarea id="excludedPropertyFilter" rows="2" spellcheck="false" class="mono"></textarea>
+                <label class="inline-check"><input type="checkbox" id="excludedPropertyFilterAnyToggle"> <span data-i18n="batchPropsMatchAny">match any of these</span></label>
+                <label class="inline-check"><input type="checkbox" id="excludedPropertyFilterAllToggle"> <span data-i18n="batchPropsMatchAll">match all of these</span></label>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary>
+            <div><span class="adv-badge" data-i18n="cardAdvancedBadge">Advanced · usually no need to change</span><span class="summary-title" data-i18n="cardAfterTitle">After conversion</span><span class="summary-hint" data-i18n="cardAfterHint">What happens to source files when an encode succeeds</span></div>
+          </summary>
+          <div class="card-body">
+            <div class="switch-row"><label class="switch"><input type="checkbox" id="deleteSourceFilesToggle"><span class="switch-track"></span></label><div><div class="switch-label" data-i18n="batchDeleteSourceLabel">Delete source files after conversion</div><div class="switch-desc" data-i18n="batchDeleteSourceDesc">Unconditional deletion once a conversion succeeds. Deletions are not sent to the Recycle Bin.</div></div></div>
+            <div class="field">
+              <label for="customBatPath" data-i18n-html="batchBatLabelHtml">Run a batch script after each successful conversion <span class="hint">optional path to a .bat/.cmd file</span></label>
+              <div class="input-with-btn">
+                <input type="text" id="customBatPath" spellcheck="false" class="mono">
+                <button class="icon-btn" data-pick-file="customBatPath" title="Choose file" data-i18n-title="commonChooseFile">…</button>
+              </div>
+            </div>
+            <div class="switch-grid">
+              <div class="switch-row"><label class="switch"><input type="checkbox" id="lowProcessPriorityToggle"><span class="switch-track"></span></label><div><div class="switch-label" data-i18n="batchLowPriorityLabel">Lower encoder process priority</div><div class="switch-desc" data-i18n="batchLowPriorityDesc">Sets each encoder process to below-normal priority so the desktop stays responsive.</div></div></div>
+              <div class="switch-row"><label class="switch"><input type="checkbox" id="saveWorkerLogsToggle"><span class="switch-track"></span></label><div><div class="switch-label" data-i18n="batchWorkerLogsLabel">Save verbose worker logs</div><div class="switch-desc" data-i18n="batchWorkerLogsDesc">Writes worker console output to log files and includes timestamps and details in ErrorLog.</div></div></div>
+            </div>
+          </div>
+        </details>
+
+        <details class="card">
+          <summary>
+            <div><span class="adv-badge" data-i18n="cardAdvancedBadge">Advanced · usually no need to change</span><span class="summary-title" data-i18n="cardSchedTitle">Scheduling &amp; workers</span><span class="summary-hint" data-i18n="cardSchedHint">Parallelism, periodic scans and startup behaviour</span></div>
+          </summary>
+          <div class="card-body">
+            <div class="grid-2">
+              <div class="field">
+                <label for="workerInstanceNumber" data-i18n="batchWorkersLabel">Parallel workers</label>
+                <input type="number" id="workerInstanceNumber" min="1" step="1" value="4">
+              </div>
+              <div class="field">
+                <label for="maxQueueViewSize"><span data-i18n="batchQueueLimitLabel">Queue view limit</span> <span class="hint" data-i18n="batchQueueLimitHint">hide queue table when total files exceeds this</span></label>
+                <input type="number" id="maxQueueViewSize" min="1" step="1" value="1000">
+              </div>
+            </div>
+            <div class="switch-row"><label class="switch"><input type="checkbox" id="runOnProgramStartupToggle"><span class="switch-track"></span></label><div><div class="switch-label" data-i18n="batchAutoStartLabel">Start scanning automatically when the app opens</div><div class="switch-desc" data-i18n="batchAutoStartDesc">Runs Scan &amp; convert immediately after loading the configuration.</div></div></div>
+            <div class="switch-row"><label class="switch"><input type="checkbox" id="autoCheckHandbrakeUpdatesToggle"><span class="switch-track"></span></label><div><div class="switch-label" data-i18n="batchAutoCheckHbLabel">Check for HandBrakeCLI updates on startup</div><div class="switch-desc" data-i18n="batchAutoCheckHbDesc">Only checks the official GitHub release and shows a notice; downloading and installing still requires confirmation in Logs &amp; tools. Off by default.</div></div></div>
+            <div class="grid-2">
+              <div class="field">
+                <div class="switch-row compact"><label class="switch"><input type="checkbox" id="periodicScanningToggle"><span class="switch-track"></span></label><div><div class="switch-label" data-i18n="batchPeriodicLabel">Periodic scan</div><div class="switch-desc" data-i18n="batchPeriodicDesc">Rescan automatically after the interval below (seconds, minimum 5)</div></div></div>
+                <input type="number" id="periodicScanInterval" min="5" step="1" value="300">
+              </div>
+              <div class="field">
+                <div class="switch-row compact"><label class="switch"><input type="checkbox" id="dailyScanningToggle"><span class="switch-track"></span></label><div><div class="switch-label" data-i18n="batchDailyLabel">Daily scan window</div><div class="switch-desc" data-i18n="batchDailyDesc">Pause outside this window and continue inside it (hh:mm, supports cross-midnight)</div></div></div>
+                <div class="time-row">
+                  <input type="text" id="dailyRunTime" placeholder="09:00" spellcheck="false">
+                  <span data-i18n="commonTo">to</span>
+                  <input type="text" id="dailyRunTimeEnd" placeholder="17:00" spellcheck="false">
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ============ HEALTH ============ -->
+      <section class="page hidden" id="page-health">
+        <div class="hero">
+          <div class="hero-text">
+            <h2 data-i18n="healthHeroTitle">Check videos for corruption</h2>
+            <p data-i18n="healthHeroDesc">Fully decodes every file with FFmpeg (thorough mode). Corrupt files can be moved to a folder and optionally re-encoded with libx264 to repair them.</p>
+          </div>
+          <div class="hero-actions">
+            <button class="btn primary" id="btnHealthCheck" data-i18n="healthStart">Start health check</button>
+          </div>
+        </div>
+        <div class="card open">
+          <div class="card-body">
+            <div class="field">
+              <label for="healthSourcePath"><span data-i18n="batchSourceLabel">Source folders</span> <span class="hint" data-i18n="healthSourceHint">shared with Batch conversion — one path per line</span></label>
+              <div class="input-with-btn">
+                <textarea id="healthSourcePath" rows="3" spellcheck="false" class="mono" placeholder="D:\Videos"></textarea>
+                <button class="icon-btn" data-pick="healthSourcePath" title="Choose folder" data-i18n-title="commonChooseFolder">…</button>
+              </div>
+            </div>
+            <div class="switch-row">
+              <label class="switch"><input type="checkbox" id="moveCorruptFilesToggle"><span class="switch-track"></span></label>
+              <div><div class="switch-label" data-i18n="healthMoveCorruptLabel">Move corrupt files</div><div class="switch-desc" data-i18n="healthMoveCorruptDesc">Moves files that fail the check to the folder below.</div></div>
+            </div>
+            <div class="field hidden" id="corruptDestField">
+              <label for="corruptDestinationPath" data-i18n="healthCorruptDestLabel">Corrupt destination folder</label>
+              <div class="input-with-btn">
+                <input type="text" id="corruptDestinationPath" spellcheck="false" class="mono">
+                <button class="icon-btn" data-pick="corruptDestinationPath" title="Choose folder" data-i18n-title="commonChooseFolder">…</button>
+              </div>
+            </div>
+            <div class="switch-row">
+              <label class="switch"><input type="checkbox" id="repairAttempt"><span class="switch-track"></span></label>
+              <div><div class="switch-label" data-i18n="healthRepairLabel">Attempt to repair failing files</div><div class="switch-desc" data-i18n-html="healthRepairDescHtml">Re-encodes the file with FFmpeg libx264 and keeps it only if the duration matches the source. Repaired files are named <code>*_repaired_file.ext</code>.</div></div>
+            </div>
+            <div class="field">
+              <label for="crfRepairValue" data-i18n="healthCrfLabel">Repair CRF</label>
+              <input type="text" id="crfRepairValue" placeholder="23" spellcheck="false">
+            </div>
+            <div class="note-box" data-i18n-html="healthNoteHtml">Parallel workers, verbose worker logs and daily scheduling use the values from <strong>Batch conversion → Scheduling &amp; workers</strong>. Healthy files are cached in <code>healthyFileList.txt</code> and skipped on later checks.</div>
+            <div><button class="btn ghost" data-goto="batch" data-i18n="healthOpenBatch">Open batch settings</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ RESULTS ============ -->
+      <section class="page hidden" id="page-results">
+        <div class="hero" id="resultsHero">
+          <div class="hero-text">
+            <h2 id="runStatusTitle" data-i18n="resultsNoRunTitle">No run yet</h2>
+            <p id="runStatusSub" data-i18n="resultsNoRunDesc">Start a scan from Batch conversion or a check from Video health check.</p>
+            <div class="run-meta" id="runMeta"></div>
+          </div>
+          <div class="hero-actions" id="runActions">
+            <button class="btn secondary" id="btnConvertSelected" data-i18n="resultsConvertSelected" hidden>Convert selected</button>
+            <button class="btn" id="btnPause" data-i18n="resultsPause" hidden>Pause</button>
+            <button class="btn" id="btnContinue" data-i18n="resultsContinue" hidden>Continue</button>
+            <button class="btn secondary" id="btnStopAfter" data-i18n="resultsStopAfter" hidden>Stop after current files</button>
+            <button class="btn danger" id="btnStop" data-i18n="resultsStop" hidden>Stop</button>
+          </div>
+        </div>
+
+        <div id="liveTimer" class="live-timer hidden"></div>
+
+        <div class="stats-row" id="statsRow">
+          <div class="stat-card"><div class="stat-label" data-i18n="statSuccess">Success</div><div class="stat-value success" id="statSuccess">0</div></div>
+          <div class="stat-card"><div class="stat-label" data-i18n="statErrors">Errors</div><div class="stat-value error" id="statError">0</div></div>
+          <div class="stat-card"><div class="stat-label" data-i18n="statCancelled">Cancelled</div><div class="stat-value cancelled" id="statCancelled">0</div></div>
+          <div class="stat-card"><div class="stat-label" data-i18n="statOther">Skipped / other</div><div class="stat-value other" id="statOther">0</div></div>
+          <div class="stat-card"><div class="stat-label" data-i18n="statRemaining">Remaining</div><div class="stat-value" id="statRemaining">0</div></div>
+        </div>
+
+        <div class="grid-2" id="chartsRow">
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title" data-i18n="resultsOutcome">Outcome</h3>
+              <div id="donutChart" class="chart-slot"></div>
+            </div>
+          </div>
+          <div class="card" id="barCard">
+            <div class="card-body">
+              <h3 class="card-title" data-i18n="resultsSizeComparison">Size comparison</h3>
+              <div id="barChart" class="chart-slot"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="healthStatsCard" hidden>
+          <div class="card-body">
+            <h3 class="card-title" data-i18n="resultsHealthResult">Health result</h3>
+            <div id="healthStats" class="health-stats"></div>
+          </div>
+        </div>
+
+        <div class="card" id="summaryCard" hidden>
+          <div class="card-body">
+            <h3 class="card-title" data-i18n="resultsScanSummary">Scan summary</h3>
+            <div id="summaryBody"></div>
+          </div>
+        </div>
+
+        <div class="card" id="workersCard" hidden>
+          <div class="card-body">
+            <h3 class="card-title" data-i18n="resultsWorkers">Workers</h3>
+            <div id="workerGrid" class="worker-grid"></div>
+          </div>
+        </div>
+
+        <div class="card" id="queueCard" hidden>
+          <div class="card-body">
+            <div class="card-head">
+              <h3 class="card-title"><span data-i18n="resultsQueue">Queue</span> <span id="queueCount" class="count-badge">0</span></h3>
+              <div class="queue-tools">
+                <div class="filter-chips" id="queueFilterChips"></div>
+                <div class="button-row tight">
+                  <button class="btn ghost small" id="btnSelectAll" data-i18n="resultsSelectAll">Select all</button>
+                  <button class="btn ghost small" id="btnDeselectAll" data-i18n="resultsDeselectAll">Deselect all</button>
+                  <button class="btn ghost small" id="btnInvertAll" data-i18n="resultsInvert">Invert</button>
+                </div>
+              </div>
+            </div>
+            <div id="queueNotice"></div>
+            <div id="queueTableWrap" class="table-wrap"></div>
+          </div>
+        </div>
+
+        <div class="card" id="resultsCard" hidden>
+          <div class="card-body">
+            <div class="card-head">
+              <h3 class="card-title"><span data-i18n="resultsSession">This session</span> <span id="resultsCount" class="count-badge">0</span></h3>
+              <div class="filter-chips" id="resultsFilterChips"></div>
+            </div>
+            <div id="resultsTableWrap" class="table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TOOLS ============ -->
+      <section class="page hidden" id="page-tools">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title" data-i18n="toolsLogsTitle">Logs</h3>
+              <p class="muted" data-i18n="toolsLogsDesc">Opens the selected log file with your default application.</p>
+              <div class="button-grid" id="logButtons"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title" data-i18n="toolsUtilsTitle">Utilities</h3>
+              <p class="muted"><span data-i18n="toolsDataFolder">Data folder:</span> <code id="dataFolderPath">…</code></p>
+              <div class="button-column">
+                <button class="btn secondary" id="btnOpenLogsFolder" data-i18n="toolsOpenLogs">Open log folder</button>
+                <button class="btn secondary" id="btnMediaInfo" data-i18n="toolsMediaInfo">Media info viewer</button>
+                <button class="btn secondary" id="btnBackfillHistory" data-i18n="toolsBackfillHistory">Backfill conversion history</button>
+                <button class="btn danger-ghost" id="btnClearHealthy" data-i18n="toolsClearHealthy">Clear healthy file cache</button>
+                <button class="btn danger-ghost" id="btnClearReplaced" data-i18n="toolsClearReplaced">Clear replaced file cache</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="toolsStatusCard">
+          <div class="card-body">
+            <h3 class="card-title" data-i18n="toolsStatusTitle">Helper tools</h3>
+            <p class="muted" data-i18n="toolsStatusDesc">HandBrakeCLI, FFmpeg and FFprobe are required for conversion and health checks.</p>
+            <div id="toolsStatusList" class="tools-status-list"></div>
+            <div class="button-row tight">
+              <button class="btn secondary" id="btnRefreshTools" data-i18n="toolsRetryCheck">Retry check</button>
+              <button class="btn primary hidden" id="btnDownloadTools" data-i18n="toolsDownloadButton">Download missing tools</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="hbUpdateCard">
+          <div class="card-body">
+            <h3 class="card-title" data-i18n="hbUpdateTitle">HandBrake engine</h3>
+            <p class="muted" data-i18n="hbUpdateDesc">Checks the official GitHub release, verifies SHA-256, runs a small test encode with the current preset, then backs up and replaces HandBrakeCLI.exe — only while no scan or conversion is running.</p>
+            <div class="hb-update-row">
+              <div class="hb-version-line">
+                <span><span data-i18n="hbCurrentVersion">Current version:</span> <strong id="hbCurrentVersion">…</strong></span>
+                <span><span data-i18n="hbLatestVersion">Latest:</span> <strong id="hbLatestVersion">—</strong></span>
+              </div>
+              <div class="button-row tight">
+                <button class="btn secondary" id="btnCheckHbUpdate" data-i18n="hbCheckUpdate">Check for updates</button>
+                <button class="btn primary hidden" id="btnInstallHbUpdate" data-i18n="hbInstallUpdate">Download &amp; update</button>
+              </div>
+            </div>
+            <p class="hb-update-status" id="hbUpdateStatus" data-i18n="hbUpdateStatusIdle">Not checked yet.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="card-head">
+              <h3 class="card-title"><span data-i18n="toolsExcludedTitle">Excluded files</span> <span id="excludedCount" class="count-badge">0</span></h3>
+              <button class="btn ghost small" id="btnRefreshManifests" data-i18n="toolsRefresh">Refresh</button>
+            </div>
+            <p class="muted" data-i18n-html="toolsExcludedDescHtml">Listed in <code>skippedFileList.txt</code>. These files are skipped during scans. Use Restore to include one in future scans again.</p>
+            <div id="excludedList" class="manifest-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body">
+            <div class="card-head">
+              <h3 class="card-title"><span data-i18n="toolsFailedTitle">Failed files</span> <span id="failedCount" class="count-badge">0</span></h3>
+              <div class="button-row tight">
+                <button class="btn ghost small" id="btnRetrySelected" data-i18n="toolsRetrySelected">Retry selected</button>
+                <button class="btn ghost small" id="btnRetryAll" data-i18n="toolsRetryAll">Retry all</button>
+              </div>
+            </div>
+            <p class="muted" data-i18n-html="toolsFailedDescHtml">Listed in <code>failedFiles.json</code>. Conversions that ended in an error are skipped on the next scan until retried.</p>
+            <div id="failedList" class="manifest-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ HELP ============ -->
+      <section class="page hidden" id="page-help">
+        <div class="card open">
+          <div class="card-body">
+            <h3 class="card-title" data-i18n="helpQuickTitle">Quick start</h3>
+            <ol class="help-steps" data-i18n-html="helpQuickHtml">
+              <li><strong>Pick folders:</strong> in <em>Batch conversion</em>, choose a source folder (your videos) and an output folder (converted files).</li>
+              <li><strong>Keep the defaults:</strong> the bundled AV1 preset keeps the original resolution and frame rate and makes files much smaller.</li>
+              <li><strong>Start:</strong> press <em>Scan &amp; convert</em>; use the Open folder button in the results header to see the output.</li>
+            </ol>
+            <h3 class="card-title" data-i18n="helpFaqTitle">FAQ</h3>
+            <ul class="help-faq" data-i18n-html="helpFaqHtml">
+              <li><strong>Will my original files be deleted?</strong> Only if you enable Replace original files when the result is smaller.</li>
+            </ul>
+            <h3 class="card-title" data-i18n="helpGlossaryTitle">Glossary</h3>
+            <ul class="help-faq" data-i18n-html="helpGlossaryHtml">
+              <li><strong>Transcoding:</strong> re-encoding a video into another codec/container (here AV1 in MKV) to shrink it.</li>
+            </ul>
+            <h3 class="card-title" data-i18n="helpDataTitle">Data &amp; logs</h3>
+            <p class="muted" data-i18n-html="helpDataHtml">Configuration, logs and lists are stored under <code>Documents\HBBatchBeast</code>: <code>Config\Configuration.json</code>, the bundled presets <code>Config\AV1.json</code> / <code>Config\AV1-CPU.json</code>, and the files in <code>Logs\</code>.</p>
+            <div class="button-row">
+              <button class="btn primary" id="btnHelpQuickStart" data-i18n="btnQuickStart">Quick start guide</button>
+              <button class="btn ghost" id="btnHelpGitHub" data-i18n="helpGithub">Original project (GitHub)</button>
+              <button class="btn ghost" id="btnHelpFolder" data-i18n="helpOpenFolder">Open data folder</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<footer class="console-drawer collapsed" id="consoleDrawer">
+  <div class="console-head">
+    <span class="console-title" data-i18n="consoleTitle">Console</span>
+    <div class="console-actions">
+      <button class="link-btn" id="btnConsoleClear" data-i18n="consoleClear">Clear</button>
+      <button class="link-btn" id="btnConsoleCollapse" data-i18n="consoleShow">Show</button>
+    </div>
+  </div>
+  <div id="consoleLines" class="console-lines"></div>
+</footer>
+
+<div id="modalOverlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button class="icon-btn modal-x" id="modalClose" aria-label="Close" data-i18n-aria-label="commonClose">×</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+    <div id="modalFooter" class="modal-footer"></div>
+  </div>
+</div>
+
+<div id="toastHost" class="toast-host"></div>
+<script src="i18n.js"></script>
+<script src="eta.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

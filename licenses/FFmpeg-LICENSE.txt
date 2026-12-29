@@ -1,0 +1,23 @@
+FFmpeg / FFprobe
+================
+
+The release package bundles ffmpeg.exe and ffprobe.exe built from FFmpeg by
+gyan.dev ("ffmpeg-release-essentials" / full builds,
+https://www.gyan.dev/ffmpeg/builds/).
+
+Those Windows builds are configured with
+    --enable-gpl --enable-version3
+so the binaries are licensed under the GNU General Public License version 3
+(GPLv3), the same license as this project (see the root LICENSE file).
+
+Corresponding source code:
+- FFmpeg source: https://ffmpeg.org/download.html
+  (or https://github.com/FFmpeg/FFmpeg, matching release branch, e.g. 8.1.x / 9.x)
+- Build scripts used by gyan.dev: https://www.gyan.dev/ffmpeg/builds/#git-master-builds
+
+FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project.
+This project is not affiliated with or endorsed by the FFmpeg project.
+
+The in-app "Download missing tools" fallback downloads the current
+ffmpeg-release-essentials zip directly from gyan.dev and verifies its
+published SHA-256 checksum before installing it.

@@ -1,0 +1,106 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Prepare helper binaries (HandBrakeCLI, FFmpeg, FFprobe)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path rust/bin | Out-Null
+
+          # HandBrakeCLI: latest official Windows x86_64 CLI zip from GitHub releases
+          $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/HandBrake/HandBrake/releases/latest' -Headers @{ 'User-Agent' = 'HBBatchBeast-Release-CI' }
+          $asset = $rel.assets | Where-Object { $_.name -like 'HandBrakeCLI-*-win-x86_64.zip' } | Select-Object -First 1
+          if (-not $asset) { throw 'HandBrakeCLI asset not found in latest release' }
+          if (-not $asset.digest -or -not $asset.digest.StartsWith('sha256:')) { throw 'HandBrakeCLI release asset has no sha256 digest' }
+          $expected = $asset.digest.Substring(7).ToLower()
+          $hbZip = Join-Path $env:RUNNER_TEMP $asset.name
+          Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $hbZip
+          $actual = (Get-FileHash -Path $hbZip -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $expected) { throw 'HandBrakeCLI SHA-256 mismatch' }
+          tar.exe -xf $hbZip -C rust/bin HandBrakeCLI.exe
+          if (-not (Test-Path 'rust/bin/HandBrakeCLI.exe')) { throw 'HandBrakeCLI.exe missing after extract' }
+
+          # FFmpeg / FFprobe: gyan.dev essentials release build + published sha256
+          $zipUrl = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
+          $shaUrl = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip.sha256'
+          $shaText = (Invoke-WebRequest -Uri $shaUrl -UseBasicParsing).Content.Trim()
+          $expected = ($shaText -split '\s+')[0].ToLower()
+          if ($expected -notmatch '^[0-9a-f]{64}$') { throw 'Unexpected FFmpeg sha256 response' }
+          $ffZip = Join-Path $env:RUNNER_TEMP 'ffmpeg-essentials.zip'
+          Invoke-WebRequest -Uri $zipUrl -OutFile $ffZip
+          $actual = (Get-FileHash -Path $ffZip -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $expected) { throw 'FFmpeg SHA-256 mismatch' }
+          $members = & tar.exe -tf $ffZip
+          $ffMember = $members | Where-Object { $_ -match '(^|/)bin/ffmpeg\.exe$' } | Select-Object -First 1
+          $fpMember = $members | Where-Object { $_ -match '(^|/)bin/ffprobe\.exe$' } | Select-Object -First 1
+          if (-not $ffMember -or -not $fpMember) { throw 'ffmpeg.exe / ffprobe.exe not found in archive' }
+          $extractDir = Join-Path $env:RUNNER_TEMP 'ffmpeg-extract'
+          New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+          tar.exe -xf $ffZip -C $extractDir $ffMember $fpMember
+          Copy-Item (Join-Path $extractDir $ffMember) 'rust/bin/ffmpeg.exe' -Force
+          Copy-Item (Join-Path $extractDir $fpMember) 'rust/bin/ffprobe.exe' -Force
+
+      - name: Test (Rust)
+        working-directory: rust
+        run: cargo test
+
+      - name: Syntax check frontend
+        shell: pwsh
+        run: |
+          node --check rust/frontend/app.js
+          node --check rust/frontend/i18n.js
+          node --check rust/frontend/eta.js
+
+      - name: Build release
+        working-directory: rust
+        run: cargo build --release
+
+      - name: Assemble release zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Select-String -Path 'rust/Cargo.toml' -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          $name = "HBBatchBeast-$version-win-x64"
+          $stage = Join-Path 'dist' $name
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item 'rust/target/release/hbbatchbeast.exe' $stage
+          Copy-Item 'rust/bin/HandBrakeCLI.exe','rust/bin/ffmpeg.exe','rust/bin/ffprobe.exe' $stage
+          Copy-Item 'LICENSE','THIRD-PARTY-LICENSES.md','README.md' $stage
+          Copy-Item 'licenses' (Join-Path $stage 'licenses') -Recurse
+          $zip = Join-Path 'dist' "$name.zip"
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
+          Write-Output "zip=$zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HBBatchBeast-win-x64
+          path: dist/*.zip
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $zip = (Get-ChildItem dist/*.zip | Select-Object -First 1).FullName
+          gh release create $tag $zip --title $tag --generate-notes
